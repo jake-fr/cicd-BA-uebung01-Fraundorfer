@@ -123,3 +123,35 @@ jobs:
           name: docker-image-${{ steps.vars.outputs.short_sha }}
           path: image-${{ steps.vars.outputs.short_sha }}.tar
           retention-days: 7
+
+      - name: Trivy image scan (JSON report)
+        uses: aquasecurity/trivy-action@ed142fd0673e97e23eac54620cfb913e5ce36c25 # v0.36.0
+        with:
+          image-ref: ${{ env.IMAGE_NAME }}:${{ steps.vars.outputs.short_sha }}
+          format: json
+          output: trivy-image-report.json
+          exit-code: "0"
+
+      - name: Grype image scan (JSON report)
+        if: always()
+        uses: anchore/scan-action@11983a512817154c80a9db660c1a184be7513ed6 # v7.4.3
+        with:
+          image: ${{ env.IMAGE_NAME }}:${{ steps.vars.outputs.short_sha }}
+          output-format: json
+          output-file: grype-image-report.json
+          severity-cutoff: high
+          fail-build: false
+
+      - name: Upload Trivy report
+        if: always()
+        uses: actions/upload-artifact@v7
+        with:
+          name: trivy-report-${{ steps.vars.outputs.short_sha }}
+          path: trivy-image-report.json
+
+      - name: Upload Grype report
+        if: always()
+        uses: actions/upload-artifact@v7
+        with:
+          name: grype-report-${{ steps.vars.outputs.short_sha }}
+          path: grype-image-report.json
