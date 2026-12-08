@@ -7,11 +7,12 @@ COPY pom.xml .
 RUN mvn -B -q dependency:go-offline
 
 COPY src ./src
-RUN mvn -B package && ls -la target
+RUN mvn -B package dependency:copy-dependencies -DincludeScope=runtime && ls -la target target/dependency
 
 # ---- Runtime stage: only the JRE and the JAR ----
 FROM eclipse-temurin:17-jre
 WORKDIR /app
 COPY --from=build /build/target/ci-cd-uebung-1.0.0.jar /app/app.jar
+COPY --from=build /build/target/dependency/ /app/lib/
 
-ENTRYPOINT ["java", "-cp", "/app/app.jar", "com.example.cicd.App"]
+ENTRYPOINT ["java", "-cp", "/app/app.jar:/app/lib/*", "com.example.cicd.App"]
